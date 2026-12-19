@@ -1836,6 +1836,21 @@ DialogView {
 
                         Label {
                             Layout.alignment: Qt.AlignRight
+                            text: qsTr("Adjust Quality to the Network")
+                        }
+
+                        C.CheckBox {
+                            checked: Chiaki.settings.adaptiveQualityEnabled
+                            onToggled: Chiaki.settings.adaptiveQualityEnabled = !Chiaki.settings.adaptiveQualityEnabled
+                        }
+
+                        Label {
+                            Layout.alignment: Qt.AlignRight
+                            text: qsTr("(The chosen resolution is the maximum. Each change reconnects briefly.)")
+                        }
+
+                        Label {
+                            Layout.alignment: Qt.AlignRight
                             text: qsTr("Request IDR Frame on FEC Failure")
                         }
 

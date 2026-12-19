@@ -2477,6 +2477,14 @@ Kết nối PSN cho phép:
             <translation type="unfinished" />
         </message>
         <message>
+            <source>Adjust Quality to the Network</source>
+            <translation>Tự chỉnh chất lượng theo mạng</translation>
+        </message>
+        <message>
+            <source>(The chosen resolution is the maximum. Each change reconnects briefly.)</source>
+            <translation>(Độ phân giải đã chọn là mức tối đa. Mỗi lần đổi sẽ kết nối lại trong chốc lát.)</translation>
+        </message>
+        <message>
             <source>Request IDR Frame on FEC Failure</source>
             <translation>Yêu cầu khung IDR khi FEC không khôi phục được</translation>
         </message>

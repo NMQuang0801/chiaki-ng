@@ -285,11 +285,32 @@ StreamSessionConnectInfo::StreamSessionConnectInfo(
 	audio_volume = settings->GetAudioVolume();
 	log_file = CreateLogFilename();
 	// local connection
-	if(duid.isEmpty() && isLocalAddress(host))
+	const bool remote = !(duid.isEmpty() && isLocalAddress(host));
+	if(!remote)
 		video_profile = chiaki_target_is_ps5(target) ? settings->GetVideoProfileLocalPS5(): settings->GetVideoProfileLocalPS4();
 	// remote connection
 	else
 		video_profile = chiaki_target_is_ps5(target) ? settings->GetVideoProfileRemotePS5(): settings->GetVideoProfileRemotePS4();
+	video_profile_ceiling = video_profile;
+	if(settings->GetAdaptiveQualityEnabled())
+	{
+		const QString path = remote ? QStringLiteral("remote") : QStringLiteral("local");
+		const int remembered = settings->GetAdaptiveQualityHeight(path);
+		unsigned int start_height = video_profile_ceiling.height;
+		if(remembered > 0)
+		{
+			for(unsigned int height : {1080u, 720u, 540u, 360u})
+			{
+				if(height <= (unsigned int)remembered && height <= video_profile_ceiling.height)
+				{
+					start_height = height;
+					break;
+				}
+			}
+		}
+		if(start_height < video_profile_ceiling.height)
+			video_profile = AdaptiveQualityProfileForHeight(video_profile_ceiling, start_height);
+	}
 	this->target = target;
 	this->nickname = std::move(nickname);
 	this->host = std::move(host);
@@ -371,6 +392,7 @@ StreamSession::StreamSession(const StreamSessionConnectInfo &connect_info, QObje
 	haptics_output(0),
 	haptics_handheld(0),
 	session_started(false),
+	settings(nullptr),
 #if CHIAKI_GUI_ENABLE_STEAMDECK_NATIVE
 	sdeck(nullptr),
 #endif
@@ -708,6 +730,34 @@ StreamSession::StreamSession(const StreamSessionConnectInfo &connect_info, QObje
 		}
 	});
 
+	settings = connect_info.settings;
+	const bool remote = !(connect_info.duid.isEmpty() && isLocalAddress(connect_info.host));
+	adaptive_quality_path = remote ? QStringLiteral("remote") : QStringLiteral("local");
+	adaptive_ladder.clear();
+	const ChiakiConnectVideoProfile ceiling = connect_info.video_profile_ceiling.height
+		? connect_info.video_profile_ceiling : connect_info.video_profile;
+	for(unsigned int height : {360u, 540u, 720u, 1080u})
+	{
+		if(height <= ceiling.height)
+			adaptive_ladder.append(AdaptiveQualityProfileForHeight(ceiling, height));
+	}
+	if(adaptive_ladder.isEmpty())
+		adaptive_ladder.append(connect_info.video_profile);
+	adaptive_index = adaptive_ladder.size() - 1;
+	for(int i = 0; i < adaptive_ladder.size(); i++)
+	{
+		if(adaptive_ladder[i].height == connect_info.video_profile.height)
+			adaptive_index = i;
+	}
+	adaptive_cooldown_seconds = 8;
+	if(settings && settings->GetAdaptiveQualityEnabled() && adaptive_ladder.size() > 1)
+	{
+		adaptive_quality_timer = new QTimer(this);
+		adaptive_quality_timer->setInterval(1000);
+		connect(adaptive_quality_timer, &QTimer::timeout, this, &StreamSession::UpdateAdaptiveQuality);
+		adaptive_quality_timer->start();
+	}
+
 	StartAudioOutDrainThread();
 }
 
@@ -816,6 +866,89 @@ StreamSession::~StreamSession()
 		}
 	}
 #endif
+}
+
+ChiakiConnectVideoProfile AdaptiveQualityProfileForHeight(const ChiakiConnectVideoProfile &ceiling, unsigned int height)
+{
+	ChiakiConnectVideoProfile profile = ceiling;
+	ChiakiVideoResolutionPreset resolution = CHIAKI_VIDEO_RESOLUTION_PRESET_720p;
+	switch(height)
+	{
+		case 360: resolution = CHIAKI_VIDEO_RESOLUTION_PRESET_360p; break;
+		case 540: resolution = CHIAKI_VIDEO_RESOLUTION_PRESET_540p; break;
+		case 720: resolution = CHIAKI_VIDEO_RESOLUTION_PRESET_720p; break;
+		case 1080: resolution = CHIAKI_VIDEO_RESOLUTION_PRESET_1080p; break;
+		default: return ceiling;
+	}
+	const ChiakiVideoFPSPreset fps = ceiling.max_fps >= 60 ? CHIAKI_VIDEO_FPS_PRESET_60 : CHIAKI_VIDEO_FPS_PRESET_30;
+	chiaki_connect_video_profile_preset(&profile, resolution, fps);
+	profile.codec = ceiling.codec;
+	profile.max_fps = ceiling.max_fps;
+	if(profile.bitrate > ceiling.bitrate)
+		profile.bitrate = ceiling.bitrate;
+	if(profile.bitrate < 2000)
+		profile.bitrate = 2000;
+	return profile;
+}
+
+void StreamSession::UpdateAdaptiveQuality()
+{
+	if(!connected || adaptive_ladder.isEmpty())
+	{
+		adaptive_cooldown_seconds = 8;
+		adaptive_bad_seconds = 0;
+		adaptive_good_seconds = 0;
+		return;
+	}
+	if(adaptive_cooldown_seconds > 0)
+	{
+		adaptive_cooldown_seconds--;
+		return;
+	}
+
+	ChiakiSessionStreamStats stats = {};
+	chiaki_session_get_stream_stats(&session, &stats);
+	const double packet_loss = average_packet_loss > 0 ? average_packet_loss : stats.packet_loss;
+	const int requested = (int)adaptive_ladder[adaptive_index].bitrate;
+	const bool throttled = stats.target_bitrate > 0 && stats.target_bitrate < requested * 60 / 100;
+	const bool bad = packet_loss >= 0.025 || throttled;
+	const bool good = packet_loss < 0.005 && (stats.target_bitrate == 0 || stats.target_bitrate >= requested * 85 / 100);
+
+	if(bad)
+	{
+		adaptive_bad_seconds++;
+		adaptive_good_seconds = 0;
+	}
+	else if(good)
+	{
+		adaptive_good_seconds++;
+		adaptive_bad_seconds = 0;
+	}
+	else
+	{
+		adaptive_bad_seconds = 0;
+		adaptive_good_seconds = 0;
+	}
+
+	int next = adaptive_index;
+	if(adaptive_bad_seconds >= 4 && adaptive_index > 0)
+		next = adaptive_index - 1;
+	else if(adaptive_good_seconds >= 20 && adaptive_index < adaptive_ladder.size() - 1)
+		next = adaptive_index + 1;
+	else
+		return;
+
+	adaptive_index = next;
+	adaptive_bad_seconds = 0;
+	adaptive_good_seconds = 0;
+	adaptive_cooldown_seconds = 8;
+	if(settings)
+		settings->SetAdaptiveQualityHeight(adaptive_quality_path, (int)adaptive_ladder[adaptive_index].height);
+	if(adaptive_quality_timer)
+		adaptive_quality_timer->stop();
+	CHIAKI_LOGI(GetChiakiLog(), "Adaptive quality changing to %up, bitrate %u\n",
+		adaptive_ladder[adaptive_index].height, adaptive_ladder[adaptive_index].bitrate);
+	emit AdaptiveQualityChangeRequested((int)adaptive_ladder[adaptive_index].height, (int)adaptive_ladder[adaptive_index].bitrate);
 }
 
 void StreamSession::Start()

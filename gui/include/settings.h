@@ -302,6 +302,11 @@ class Settings : public QObject
 		bool GetIDROnFECFailureEnabled() const	   { return settings.value("settings/idr_on_fec_failure", false).toBool(); }
 		void SetIDROnFECFailureEnabled(bool enabled) { settings.setValue("settings/idr_on_fec_failure", enabled); }
 
+		bool GetAdaptiveQualityEnabled() const { return settings.value("settings/adaptive_quality", true).toBool(); }
+		void SetAdaptiveQualityEnabled(bool enabled) { settings.setValue("settings/adaptive_quality", enabled); }
+		int GetAdaptiveQualityHeight(const QString &path) const { return settings.value("settings/adaptive_quality_" + path, 0).toInt(); }
+		void SetAdaptiveQualityHeight(const QString &path, int height) { settings.setValue("settings/adaptive_quality_" + path, height); }
+
 		float GetHapticOverride() const 			{ return settings.value("settings/haptic_override", 1.0).toFloat(); }
 		void SetHapticOverride(float override)	{ settings.setValue("settings/haptic_override", override); }
 

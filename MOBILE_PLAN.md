@@ -269,5 +269,6 @@ Android không có API cho Adaptive trigger. Qua Bluetooth chỉ làm được k
 | 2026-10-07 | Chế độ DualSense, rung/đèn tay cầm cho Android 12+, DualSense qua USB có Adaptive trigger | Chờ build và test |
 | 2026-10-07 | DualSense qua USB: gyro của tay cầm, rung haptic thật qua kênh âm thanh | Chờ build và test |
 | 2026-12-19 | Android: tự hạ/tăng chất lượng hình theo mất gói và bitrate PS5 yêu cầu | Chờ build và test trên Wi-Fi và 5G |
+| 2026-12-20 | macOS/desktop: cùng chính sách tự chỉnh chất lượng, độ phân giải trong Stream là mức tối đa | Chờ build app macOS và test |
 
 

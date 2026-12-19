@@ -86,6 +86,7 @@ class SdeckHapticsWorker;
 		QByteArray morning;
 		QString initial_login_pin;
 		ChiakiConnectVideoProfile video_profile;
+		ChiakiConnectVideoProfile video_profile_ceiling;
 		double packet_loss_max;
 		unsigned int audio_buffer_size;
 		int audio_volume;
@@ -242,6 +243,15 @@ class StreamSession : public QObject
 		RumbleHapticsIntensity rumble_haptics_intensity;
 		bool start_mic_unmuted;
 		bool session_started;
+		Settings *settings;
+		QString adaptive_quality_path;
+		QList<ChiakiConnectVideoProfile> adaptive_ladder;
+		int adaptive_index = 0;
+		int adaptive_bad_seconds = 0;
+		int adaptive_good_seconds = 0;
+		int adaptive_cooldown_seconds = 0;
+		QTimer *adaptive_quality_timer = nullptr;
+		void UpdateAdaptiveQuality();
 
 		ChiakiFfmpegDecoder *ffmpeg_decoder;
 		void TriggerFfmpegFrameAvailable();
@@ -399,12 +409,15 @@ class StreamSession : public QObject
 		void MutedChanged();
 		void CantDisplayChanged(bool cant_display);
 		void FecFailure();
+		void AdaptiveQualityChangeRequested(int height, int bitrate);
 
 	private slots:
 		void UpdateGamepads();
 		void DpadSendFeedbackState();
 		void SendFeedbackState();
 };
+
+ChiakiConnectVideoProfile AdaptiveQualityProfileForHeight(const ChiakiConnectVideoProfile &ceiling, unsigned int height);
 
 Q_DECLARE_METATYPE(ChiakiQuitReason)
 #if CHIAKI_GUI_ENABLE_STEAMDECK_NATIVE

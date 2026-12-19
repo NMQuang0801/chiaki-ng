@@ -266,6 +266,17 @@ void QmlSettings::setIDROnFECFailureEnabled(bool enabled)
     emit iDROnFECFailureEnabledChanged();
 }
 
+bool QmlSettings::adaptiveQualityEnabled() const
+{
+    return settings->GetAdaptiveQualityEnabled();
+}
+
+void QmlSettings::setAdaptiveQualityEnabled(bool enabled)
+{
+    settings->SetAdaptiveQualityEnabled(enabled);
+    emit adaptiveQualityEnabledChanged();
+}
+
 #ifdef CHIAKI_GUI_ENABLE_STEAMDECK_NATIVE
 bool QmlSettings::steamDeckHaptics() const
 {
@@ -1961,6 +1972,7 @@ void QmlSettings::refreshAllKeys()
     emit keyboardEnabledChanged();
     emit dpadTouchEnabledChanged();
     emit iDROnFECFailureEnabledChanged();
+    emit adaptiveQualityEnabledChanged();
     emit dpadTouchIncrementChanged();
     emit dpadTouchShortcut1Changed();
     emit dpadTouchShortcut2Changed();

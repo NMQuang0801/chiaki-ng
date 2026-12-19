@@ -591,6 +591,7 @@ void QmlBackend::goToSleep()
     if (session) {
         if (this->settings->GetSuspendAction() == SuspendAction::Sleep)
             session->GoToBed();
+        adaptive_quality_restart = false;
         session->Stop();
         if(!session_info.duid.isEmpty())
             psnCancel(true);
@@ -771,6 +772,7 @@ void QmlBackend::checkNickname(QString nickname)
     if(!settings->GetNicknameRegisteredHostRegistered(nickname))
     {
         emit error(tr("PS4 Console Unregistered"), tr("Can't proceed...please register your PS4 console locally"));
+        adaptive_quality_restart = false;
         session->Stop();
     }
 }
@@ -1182,7 +1184,10 @@ void QmlBackend::createSession(const StreamSessionConnectInfo &connect_info)
         if (session != session_for_connections)
             return;
 
-        if (chiaki_quit_reason_is_error(reason)) {
+        const bool restart_for_quality = adaptive_quality_restart && !chiaki_quit_reason_is_error(reason);
+        adaptive_quality_restart = false;
+
+        if (!restart_for_quality && chiaki_quit_reason_is_error(reason)) {
             QString m = tr("Chiaki Session has quit") + ":\n" + QCoreApplication::translate("ChiakiQuitReason", chiaki_quit_reason_string(reason));
             if (!reason_str.isEmpty())
                 m += "\n" + tr("Reason") + ": \"" + reason_str + "\"";
@@ -1200,6 +1205,17 @@ void QmlBackend::createSession(const StreamSessionConnectInfo &connect_info)
         }
 
         teardownSession();
+        if (restart_for_quality) {
+            sleep_inhibit->release();
+            adaptive_quality_restart = true;
+            createSession(session_info);
+            adaptive_quality_restart = false;
+            if (!session) {
+                emit sessionChanged(nullptr);
+                setDiscoveryEnabled(true);
+            }
+            return;
+        }
         emit sessionChanged(session);
 
         sleep_inhibit->release();
@@ -1240,6 +1256,20 @@ void QmlBackend::createSession(const StreamSessionConnectInfo &connect_info)
         if (session_for_connections->IsConnected())
             setDiscoveryEnabled(false);
     });
+
+    connect(session, &StreamSession::AdaptiveQualityChangeRequested, this, [this, session_for_connections](int height, int bitrate) {
+        if (session != session_for_connections)
+            return;
+
+        if (!session_info.video_profile_ceiling.height)
+            session_info.video_profile_ceiling = session_info.video_profile;
+        session_info.video_profile = AdaptiveQualityProfileForHeight(session_info.video_profile_ceiling, (unsigned int)height);
+        if (bitrate > 0)
+            session_info.video_profile.bitrate = (unsigned int)bitrate;
+        adaptive_quality_restart = true;
+        qCInfo(chiakiGui) << "Adaptive quality reconnecting at" << height << "p," << bitrate << "kbps";
+        session->Stop();
+    });
     chiaki_log_mutex.lock();
     chiaki_log_ctx = session->GetChiakiLog();
     chiaki_log_mutex.unlock();
@@ -1262,7 +1292,10 @@ void QmlBackend::createSession(const StreamSessionConnectInfo &connect_info)
     else
     {
         setDiscoveryEnabled(false);
-        emit showPsnView();
+        if (!adaptive_quality_restart)
+            emit showPsnView();
+        else
+            emit sessionChanged(session);
         if(session_info.auto_regist)
             setConnectState(PsnConnectState::RegisteringConsole);
         else
@@ -1291,8 +1324,10 @@ bool QmlBackend::closeRequested()
         }
     }
 
-    if (stop)
+    if (stop) {
+        adaptive_quality_restart = false;
         session->Stop();
+    }
 
     return false;
 }
@@ -1688,6 +1723,7 @@ void QmlBackend::stopSession(bool sleep)
     if (sleep)
         session->GoToBed();
 
+    adaptive_quality_restart = false;
     session->Stop();
 }
 
