@@ -598,6 +598,19 @@ JNIEXPORT void JNICALL JNI_FCN(sessionSetControllerState)(JNIEnv *env, jobject o
 	chiaki_session_set_controller_state(&session->session, &controller_state);
 }
 
+/** Writes packet loss (0..1), measured Mbit/s, console target kbit/s and console rtt. */
+JNIEXPORT jboolean JNICALL JNI_FCN(sessionGetStreamStats)(JNIEnv *env, jobject obj, jlong ptr, jdoubleArray out)
+{
+	AndroidChiakiSession *session = (AndroidChiakiSession *)ptr;
+	if(!session || E->GetArrayLength(env, out) < 4)
+		return JNI_FALSE;
+	ChiakiSessionStreamStats stats;
+	chiaki_session_get_stream_stats(&session->session, &stats);
+	jdouble values[4] = { stats.packet_loss, stats.measured_bitrate, (jdouble)stats.target_bitrate, stats.rtt };
+	E->SetDoubleArrayRegion(env, out, 0, 4, values);
+	return JNI_TRUE;
+}
+
 JNIEXPORT jint JNICALL JNI_FCN(sessionGotoBed)(JNIEnv *env, jobject obj, jlong ptr)
 {
 	AndroidChiakiSession *session = (AndroidChiakiSession *)ptr;

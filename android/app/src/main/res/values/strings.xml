@@ -124,6 +124,10 @@
     <string name="preferences_controller_layout_auto">Automatic</string>
     <string name="preferences_controller_layout_standard">Standard (Xbox / Android)</string>
     <string name="preferences_controller_layout_playstation_raw">PlayStation without Android mapping (e.g. DualSense before Android 12)</string>
+    <string name="preferences_adaptive_quality_title">Adjust quality to the network</string>
+    <string name="preferences_adaptive_quality_summary">Lower resolution and bitrate when the network is weak, and raise them again when it recovers. The resolution above is the maximum. Each change reconnects for a moment.</string>
+    <string name="toast_adaptive_quality_down">Network is weak, lowered to %s</string>
+    <string name="toast_adaptive_quality_up">Network recovered, raised to %s</string>
     <string name="preferences_idr_on_fec_failure_title">Request IDR Frame on FEC Failure</string>
     <string name="preferences_idr_on_fec_failure_summary">Ask the console for a new keyframe when a frame cannot be repaired, so the picture recovers faster on unstable networks</string>
 
@@ -143,6 +147,7 @@
     <string name="preferences_bitrate_key">stream_bitrate</string>
     <string name="preferences_codec_key">stream_codec</string>
     <string name="preferences_idr_on_fec_failure_key">stream_idr_on_fec_failure</string>
+    <string name="preferences_adaptive_quality_key">stream_adaptive_quality</string>
     <string name="preferences_controller_layout_key">controller_layout</string>
     <string name="preferences_dualsense_enabled_key">dualsense_enabled</string>
     <string name="preferences_usb_dualsense_enabled_key">usb_dualsense_enabled</string>

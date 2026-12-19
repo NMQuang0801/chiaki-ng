@@ -165,6 +165,14 @@ class Preferences(context: Context)
 		get() = sharedPreferences.getBoolean(idrOnFecFailureKey, true)
 		set(value) { sharedPreferences.edit().putBoolean(idrOnFecFailureKey, value).apply() }
 
+	val adaptiveQualityKey get() = resources.getString(R.string.preferences_adaptive_quality_key)
+	var adaptiveQuality
+		get() = sharedPreferences.getBoolean(adaptiveQualityKey, true)
+		set(value) { sharedPreferences.edit().putBoolean(adaptiveQualityKey, value).apply() }
+
+	fun adaptiveQualityHeight(key: String) = sharedPreferences.getInt(key, 0).let { if(it == 0) null else it }
+	fun setAdaptiveQualityHeight(key: String, height: Int) { sharedPreferences.edit().putInt(key, height).apply() }
+
 	private val videoProfileDefaultBitrate get() = ConnectVideoProfile.preset(resolution.preset, fps.preset, codec.codec)
 	val videoProfile get() = videoProfileDefaultBitrate.let {
 		val bitrate = bitrate

@@ -1155,6 +1155,15 @@ CHIAKI_EXPORT ChiakiErrorCode chiaki_session_goto_bed(ChiakiSession *session)
 	return chiaki_ctrl_goto_bed(&session->ctrl);
 }
 
+CHIAKI_EXPORT void chiaki_session_get_stream_stats(ChiakiSession *session, ChiakiSessionStreamStats *stats)
+{
+	stats->packet_loss = session->stream_connection.congestion_control.thread.thread
+		? session->stream_connection.congestion_control.packet_loss : 0;
+	stats->measured_bitrate = session->stream_connection.measured_bitrate;
+	stats->target_bitrate = session->stream_connection.target_bitrate;
+	stats->rtt = session->stream_connection.rtt;
+}
+
 CHIAKI_EXPORT ChiakiErrorCode chiaki_session_toggle_microphone(ChiakiSession *session, bool muted)
 {
 	ChiakiErrorCode err;

@@ -117,6 +117,7 @@ Tính năng phụ thuộc phiên bản (app vẫn chạy, chỉ tắt tính năn
 - [ ] Đánh thức máy (Wake) qua IP hoạt động khi PS5 ở chế độ nghỉ
 - [x] Nút **Cho PS5 nghỉ** (`chiaki_session_goto_bed`) ở góc trên bên phải khi stream (vuốt mép màn hình để hiện), có hộp thoại xác nhận, nút "Không" được chọn sẵn để tránh bấm nhầm
 - [ ] Cho PS5 nghỉ khi giữ tay vào máy trong danh sách (cần mở phiên ngầm rồi gửi lệnh)
+- [x] Tự chỉnh chất lượng theo mạng: độ phân giải trong cài đặt là mức tối đa, mất gói hoặc PS5 hạ bitrate thì hạ mức và kết nối lại, mạng ổn thì tăng lại; nhớ mức gần nhất theo Wi-Fi và 4G/5G. Có công tắc tắt trong cài đặt
 - [ ] Hiện thống kê khi chơi (bitrate, mất gói) nếu chưa có
 - [ ] Xong khi: đổi cài đặt trong app thì PS5 nhận đúng độ phân giải/bitrate
 
@@ -267,5 +268,6 @@ Android không có API cho Adaptive trigger. Qua Bluetooth chỉ làm được k
 | 2026-10-07 | Sửa nút ảo không hoạt động; thêm "Kiểu tay cầm", tự nhận DualSense/DualShock bị Android ánh xạ thô (DualSense Bluetooth trên Android 11 bị lệch nút); sửa công tắc "Xin keyframe khi mất gói" không lưu | Đã test OK: nút ảo và DualSense Bluetooth bấm đúng |
 | 2026-10-07 | Chế độ DualSense, rung/đèn tay cầm cho Android 12+, DualSense qua USB có Adaptive trigger | Chờ build và test |
 | 2026-10-07 | DualSense qua USB: gyro của tay cầm, rung haptic thật qua kênh âm thanh | Chờ build và test |
+| 2026-12-19 | Android: tự hạ/tăng chất lượng hình theo mất gói và bitrate PS5 yêu cầu | Chờ build và test trên Wi-Fi và 5G |
 
 

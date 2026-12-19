@@ -293,6 +293,17 @@ CHIAKI_EXPORT ChiakiErrorCode chiaki_session_set_controller_state(ChiakiSession 
 CHIAKI_EXPORT ChiakiErrorCode chiaki_session_set_login_pin(ChiakiSession *session, const uint8_t *pin, size_t pin_size);
 CHIAKI_EXPORT ChiakiErrorCode chiaki_session_set_stream_connection_switch_received(ChiakiSession *session);
 CHIAKI_EXPORT ChiakiErrorCode chiaki_session_goto_bed(ChiakiSession *session);
+
+typedef struct chiaki_session_stream_stats_t
+{
+	double packet_loss; // 0..1, from the last congestion report
+	double measured_bitrate; // Mbit/s
+	int32_t target_bitrate; // kbit/s requested by the console, 0 if unknown
+	double rtt; // as reported by the console, 0 if unknown
+} ChiakiSessionStreamStats;
+
+/** Snapshot of the current stream quality. Values stay 0 until the stream is connected. */
+CHIAKI_EXPORT void chiaki_session_get_stream_stats(ChiakiSession *session, ChiakiSessionStreamStats *stats);
 CHIAKI_EXPORT ChiakiErrorCode chiaki_session_toggle_microphone(ChiakiSession *session, bool muted);
 CHIAKI_EXPORT ChiakiErrorCode chiaki_session_connect_microphone(ChiakiSession *session);
 CHIAKI_EXPORT ChiakiErrorCode chiaki_session_keyboard_set_text(ChiakiSession *session, const char *text);

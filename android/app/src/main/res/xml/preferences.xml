@@ -106,6 +106,13 @@
             app:icon="@drawable/ic_codec"/>
 
         <SwitchPreference
+            app:key="@string/preferences_adaptive_quality_key"
+            app:title="@string/preferences_adaptive_quality_title"
+            app:summary="@string/preferences_adaptive_quality_summary"
+            app:defaultValue="true"
+            app:icon="@drawable/ic_resolution" />
+
+        <SwitchPreference
             app:key="@string/preferences_idr_on_fec_failure_key"
             app:title="@string/preferences_idr_on_fec_failure_title"
             app:summary="@string/preferences_idr_on_fec_failure_summary"

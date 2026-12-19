@@ -110,6 +110,10 @@
     <string name="preferences_controller_layout_auto">Tự động</string>
     <string name="preferences_controller_layout_standard">Chuẩn (Xbox / Android)</string>
     <string name="preferences_controller_layout_playstation_raw">PlayStation chưa được Android nhận đúng (ví dụ DualSense trên Android 11 trở xuống)</string>
+    <string name="preferences_adaptive_quality_title">Tự chỉnh chất lượng theo mạng</string>
+    <string name="preferences_adaptive_quality_summary">Mạng yếu thì hạ độ phân giải và bitrate, mạng ổn lại thì tăng lên. Độ phân giải ở trên là mức tối đa. Mỗi lần đổi sẽ kết nối lại trong giây lát.</string>
+    <string name="toast_adaptive_quality_down">Mạng yếu, đã hạ xuống %s</string>
+    <string name="toast_adaptive_quality_up">Mạng ổn lại, đã tăng lên %s</string>
     <string name="preferences_idr_on_fec_failure_title">Xin keyframe khi mất gói</string>
     <string name="preferences_idr_on_fec_failure_summary">Khi một khung hình hỏng không sửa được, xin máy gửi keyframe mới để hình sạch lại nhanh hơn khi mạng chập chờn</string>
 </resources>

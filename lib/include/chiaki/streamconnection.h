@@ -78,6 +78,9 @@ typedef struct chiaki_stream_connection_t
 	char *remote_disconnect_reason;
 
 	double measured_bitrate;
+	/** Latest CONNECTIONQUALITY report from the console. 0 until the first report. */
+	int32_t target_bitrate;
+	double rtt;
 } ChiakiStreamConnection;
 
 CHIAKI_EXPORT ChiakiErrorCode chiaki_stream_connection_init(ChiakiStreamConnection *stream_connection, ChiakiSession *session, double packet_loss_max);

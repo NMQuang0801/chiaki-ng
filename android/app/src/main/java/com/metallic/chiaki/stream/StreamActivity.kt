@@ -136,6 +136,11 @@ class StreamActivity : AppCompatActivity()
 		adjustStreamViewAspect()
 
 		val preferences = Preferences(this)
+		if(preferences.adaptiveQuality)
+		{
+			adaptiveQuality = AdaptiveQuality(preferences, connectInfo.videoProfile, AdaptiveQuality.isCellular(this))
+			viewModel.session.connectInfo = connectInfo.copy(videoProfile = adaptiveQuality!!.profile)
+		}
 		feedback = ControllerFeedback(this, preferences).also {
 			viewModel.session.feedbackCallback = it::onEvent
 		}
@@ -150,6 +155,38 @@ class StreamActivity : AppCompatActivity()
 		ContextCompat.registerReceiver(this, usbReceiver, usbFilter, ContextCompat.RECEIVER_NOT_EXPORTED)
 		// Permission was already asked for before starting the stream, don't ask again if it was denied.
 		DualSenseUsb.find(usbManager)?.let { connectUsbDualSense(it, requestPermission = false) }
+	}
+
+	private var adaptiveQuality: AdaptiveQuality? = null
+	private val qualityTick = object: Runnable
+	{
+		override fun run()
+		{
+			val adaptive = adaptiveQuality ?: return
+			if(viewModel.session.state.value != StreamStateConnected)
+				return
+			val stats = viewModel.session.streamStats()
+			val next = stats?.let { adaptive.onStats(it) }
+			if(next != null)
+				applyAdaptiveProfile(next)
+			else
+				uiVisibilityHandler.postDelayed(this, 1000)
+		}
+	}
+
+	private fun applyAdaptiveProfile(profile: ConnectVideoProfile)
+	{
+		val previousHeight = viewModel.session.connectInfo.videoProfile.height
+		uiVisibilityHandler.removeCallbacks(qualityTick)
+		val label = "${profile.height}p"
+		Toast.makeText(
+			this,
+			getString(if(profile.height < previousHeight) R.string.toast_adaptive_quality_down else R.string.toast_adaptive_quality_up, label),
+			Toast.LENGTH_SHORT
+		).show()
+		viewModel.session.shutdown()
+		viewModel.session.connectInfo = viewModel.session.connectInfo.copy(videoProfile = profile)
+		viewModel.session.resume()
 	}
 
 	private var feedback: ControllerFeedback? = null
@@ -292,6 +329,7 @@ class StreamActivity : AppCompatActivity()
 	override fun onStop()
 	{
 		super.onStop()
+		uiVisibilityHandler.removeCallbacks(qualityTick)
 		viewModel.session.pause()
 	}
 
@@ -299,6 +337,7 @@ class StreamActivity : AppCompatActivity()
 	{
 		super.onDestroy()
 		uiVisibilityHandler.removeCallbacks(gotoBedQuitRunnable)
+		uiVisibilityHandler.removeCallbacks(qualityTick)
 		controlsJobs.forEach { it.cancel() }
 		controlsJobs.clear()
 		if(feedback != null)
@@ -411,7 +450,11 @@ class StreamActivity : AppCompatActivity()
 		{
 			is StreamStateQuit ->
 			{
-				if(gotoBedRequested)
+				if(!state.reason.isError && viewModel.session.session != null)
+				{
+					// A replaced session can report Stopped after the next one has already started.
+				}
+				else if(gotoBedRequested)
 					finish()
 				else if(dialogContents != StreamQuitDialog)
 				{
@@ -492,6 +535,14 @@ class StreamActivity : AppCompatActivity()
 						.create()
 					dialogContents = PinRequestDialog
 					dialog.show()
+				}
+			}
+			StreamStateConnected ->
+			{
+				if(adaptiveQuality != null)
+				{
+					uiVisibilityHandler.removeCallbacks(qualityTick)
+					uiVisibilityHandler.postDelayed(qualityTick, 1000)
 				}
 			}
 			else ->{}

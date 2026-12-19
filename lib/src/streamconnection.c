@@ -104,6 +104,11 @@ CHIAKI_EXPORT ChiakiErrorCode chiaki_stream_connection_init(ChiakiStreamConnecti
 	stream_connection->should_stop = false;
 	stream_connection->remote_disconnected = false;
 	stream_connection->remote_disconnect_reason = NULL;
+	stream_connection->measured_bitrate = 0;
+	stream_connection->target_bitrate = 0;
+	stream_connection->rtt = 0;
+	stream_connection->congestion_control.thread.thread = 0;
+	stream_connection->congestion_control.packet_loss = 0;
 
 	return CHIAKI_ERR_SUCCESS;
 
@@ -701,6 +706,8 @@ static void stream_connection_takion_data_idle(ChiakiStreamConnection *stream_co
 			 q.target_bitrate, q.upstream_bitrate,
 			 q.upstream_loss,
 			 q.disable_upstream_audio, q.rtt, q.loss);
+		stream_connection->target_bitrate = q.target_bitrate;
+		stream_connection->rtt = q.rtt;
 		stream_connection->measured_bitrate = chiaki_stream_stats_bitrate(&stream_connection->video_receiver->frame_processor.stream_stats, stream_connection->session->connect_info.video_profile.max_fps) / 1000000.0;
 		CHIAKI_LOGV(stream_connection->log, "StreamConnection measured bitrate: %.4f MBit/s", stream_connection->measured_bitrate);
 		chiaki_stream_stats_reset(&stream_connection->video_receiver->frame_processor.stream_stats);

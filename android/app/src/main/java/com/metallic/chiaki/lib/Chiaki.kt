@@ -97,6 +97,7 @@ private class ChiakiNative
 		@JvmStatic external fun sessionSetLoginPin(ptr: Long, pin: String)
 		@JvmStatic external fun sessionSetHapticsRaw(ptr: Long, enabled: Boolean)
 		@JvmStatic external fun sessionGotoBed(ptr: Long): Int
+		@JvmStatic external fun sessionGetStreamStats(ptr: Long, out: DoubleArray): Boolean
 		@JvmStatic external fun orientationTrackerCreate(): Long
 		@JvmStatic external fun orientationTrackerFree(ptr: Long)
 		@JvmStatic external fun orientationTrackerUpdate(ptr: Long, gx: Float, gy: Float, gz: Float, ax: Float, ay: Float, az: Float, timestampUs: Long, orientOut: FloatArray)
@@ -445,7 +446,20 @@ class Session(connectInfo: ConnectInfo, logFile: String?, logVerbose: Boolean)
 
 	/** Put the console into rest mode, it ends the session by itself afterwards */
 	fun gotoBed() = ErrorCode(ChiakiNative.sessionGotoBed(nativePtr))
+
+	fun streamStats(): StreamStats?
+	{
+		if(nativePtr == 0L)
+			return null
+		val values = DoubleArray(4)
+		if(!ChiakiNative.sessionGetStreamStats(nativePtr, values))
+			return null
+		return StreamStats(values[0], values[1], values[2].toInt(), values[3])
+	}
 }
+
+/** packetLoss is 0..1, measuredBitrate in Mbit/s, targetBitrate in kbit/s (0 until the console reports it) */
+data class StreamStats(val packetLoss: Double, val measuredBitrate: Double, val targetBitrate: Int, val rtt: Double)
 
 /** Madgwick orientation from gyro and accelerometer, as used for the controller state */
 class OrientationTracker
